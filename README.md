@@ -34,6 +34,21 @@ ap switch p2
 
 ---
 
+## Terminal Preview
+
+Manage profiles and inspect model-level quota usage without leaving your terminal.
+
+<div align="center">
+  <img
+    src="assets/terminal-showcase.png"
+    alt="AP terminal showing profile management and model-level quota usage with anonymized demonstration data"
+    width="100%"
+  />
+  <p><em>Terminal preview — illustrative profiles and synthetic quota data.</em></p>
+</div>
+
+---
+
 ## Project Overview
 
 <table>

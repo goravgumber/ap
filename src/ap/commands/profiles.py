@@ -4,27 +4,47 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime, timezone
 
 import typer
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
+from rich.table import Table
 
 from ap.commands.auth import cmd_login
 from ap.core.container import AppContainer
 from ap.core.profile_manager import ProfileError
 from ap.terminal.profile_selector import select_profile_interactive
-from ap.terminal.tables import build_profiles_table
+from ap.terminal.tables import (
+    _fmt_bucket,
+    build_profiles_table,
+    format_cache_age,
+)
 from ap.utils.formatting import format_bytes, format_timestamp_short
 from ap.utils.validation import ValidationError
 
 
-def cmd_list(container: AppContainer, console: Console, plain: bool, as_json: bool) -> None:
+def cmd_list(
+    container: AppContainer,
+    console: Console,
+    plain: bool,
+    as_json: bool,
+    refresh_usage: bool = False,
+) -> None:
     profiles = container.profile_mgr.list_profiles()
-    quotas = {
-        p.name: container.quota_mgr.get_quota(p.name, refresh=False, network=False)
-        for p in profiles
-    }
+    if refresh_usage and profiles:
+        quotas = container.quota_mgr.batch_get_quotas(
+            [p.name for p in profiles],
+            refresh=True,
+            network=True,
+        )
+    else:
+        quotas = {
+            p.name: container.quota_mgr.get_quota(p.name, refresh=False, network=False)
+            for p in profiles
+        }
+
     if as_json:
         payload = [
             {
@@ -86,7 +106,20 @@ def cmd_status(container: AppContainer, console: Console, as_json: bool) -> None
     console.print(f"[bold]Credential store:[/] {container.cred_store.backend_name()}")
 
 
-def cmd_info(container: AppContainer, console: Console, profile: str | None, as_json: bool) -> None:
+def cmd_info(
+    container: AppContainer,
+    console: Console,
+    profile: str | None,
+    as_json: bool,
+    refresh: bool = False,
+    cached: bool = False,
+    models: bool = False,
+    plain: bool = False,
+) -> None:
+    if refresh and cached:
+        console.print("[ap.err]Error:[/] `--refresh` and `--cached` cannot be used together.")
+        raise typer.Exit(code=1)
+
     target = profile
     if not target:
         profiles = container.profile_mgr.list_profiles()
@@ -100,7 +133,8 @@ def cmd_info(container: AppContainer, console: Console, profile: str | None, as_
         console.print(f"[ap.err]Error:[/] {exc}")
         raise typer.Exit(code=1) from exc
 
-    q = container.quota_mgr.get_quota(p.name, refresh=False, network=False)
+    q = container.quota_mgr.get_quota(p.name, refresh=refresh, network=not cached)
+
     if as_json:
         typer.echo(
             json.dumps(
@@ -120,15 +154,82 @@ def cmd_info(container: AppContainer, console: Console, profile: str | None, as_
         )
         return
 
-    console.print(f"\n[ap.brand]Profile: {p.name}[/]")
-    console.print(f"  Account:       {p.email or '—'}")
-    console.print(f"  Auth status:   {'Connected' if p.authenticated else 'Not connected'}")
-    console.print(f"  Selected:      {'yes' if p.is_selected else 'no'}")
-    console.print(f"  Usage status:  {q.status} ({q.summary_pct_str}, {q.source})")
-    console.print(f"  Created:       {format_timestamp_short(p.created_at)}")
-    console.print(f"  Last used:     {format_timestamp_short(p.last_used)}")
-    console.print(f"  Disk usage:    {format_bytes(p.disk_bytes)}")
-    console.print(f"  Home path:     {p.home_dir}\n")
+    refreshed_str = (
+        format_timestamp_short(datetime.fromtimestamp(q.fetched_at, tz=timezone.utc).isoformat())
+        if q.fetched_at
+        else "Never"
+    )
+    cache_status = (
+        "Fresh" if q.source in ("live", "cached") else ("Stale" if q.source == "stale" else "None")
+    )
+
+    lines = [
+        "[ap.brand]PROFILE[/]",
+        f"  Name:              {p.name}",
+        f"  Account:           {p.email or '—'}",
+        f"  Authentication:    {'Connected' if p.authenticated else 'Not connected'}",
+        f"  Selected:          {'Yes' if p.is_selected else 'No'}",
+        "",
+        "[ap.brand]USAGE OVERVIEW[/]",
+        f"  Overall status:    {q.status}",
+        f"  Data source:       {q.source.capitalize()}",
+        f"  Last refreshed:    {refreshed_str} ({format_cache_age(q.fetched_at)})",
+        f"  Cache status:      {cache_status}",
+        f"  Gemini 5h / Wk:    {_fmt_bucket(q.gemini_5h)} / {_fmt_bucket(q.gemini_week)}",
+        f"  Claude 5h / Wk:    {_fmt_bucket(q.claude_5h)} / {_fmt_bucket(q.claude_week)}",
+    ]
+    if q.other_bucket:
+        lines.append(f"  Other models:      {_fmt_bucket(q.other_bucket)}")
+    if q.error:
+        lines.append(f"  Diagnostic:        {q.error}")
+    if q.summary_diag and q.summary_diag != "ok":
+        lines.append(f"  Quota summary API: {q.summary_diag}")
+    if q.models_diag and q.models_diag != "ok":
+        lines.append(f"  Models API:        {q.models_diag}")
+    if q.refresh_diag and q.refresh_diag != "ok":
+        lines.append(f"  OAuth refresh:     {q.refresh_diag}")
+
+    lines.extend(
+        [
+            "",
+            "[ap.brand]ACCOUNT INFORMATION[/]",
+            f"  Created:           {format_timestamp_short(p.created_at)}",
+            f"  Last used:         {format_timestamp_short(p.last_used)}",
+            f"  Disk usage:        {format_bytes(p.disk_bytes)}",
+            f"  Profile directory: {p.home_dir}",
+        ]
+    )
+
+    console.print()
+    console.print(
+        Panel(
+            "\n".join(lines),
+            title="[ap.brand]AP — PROFILE DETAILS[/]",
+            box=box.ASCII if plain else box.ROUNDED,
+            padding=(1, 2),
+        )
+    )
+
+    if models:
+        if not q.models:
+            console.print("[ap.muted]No per-model quota entries were returned for this profile.[/]\n")
+        else:
+            mt = Table(
+                title=f"MODEL QUOTAS — {p.name}",
+                box=box.ASCII if plain else box.ROUNDED,
+                show_header=True,
+                header_style="bold white",
+            )
+            mt.add_column("MODEL")
+            mt.add_column("FAMILY", style="dim")
+            mt.add_column("REMAINING", justify="right")
+            mt.add_column("STATUS")
+            for m in sorted(q.models, key=lambda x: (0 if x.remaining_pct is not None else 1, x.display_name)):
+                rem = f"{m.remaining_pct}% remaining" if m.remaining_pct is not None else "Not reported"
+                label = m.display_name if m.display_name == m.model_id else f"{m.display_name} ({m.model_id})"
+                mt.add_row(label, m.family, rem, m.status)
+            console.print(mt)
+            console.print()
 
 
 def cmd_add(

@@ -80,10 +80,18 @@ def root_callback(
 
 
 @app.command("list")
-def list_cmd(ctx: typer.Context) -> None:
-    """List all Antigravity profiles."""
+def list_cmd(
+    ctx: typer.Context,
+    refresh_usage: bool = typer.Option(
+        False,
+        "--refresh-usage",
+        "-r",
+        help="Fetch live usage for all profiles before rendering.",
+    ),
+) -> None:
+    """List all Antigravity profiles (cache-only by default)."""
     container, console, plain, as_json = _get_ctx(ctx)
-    cmd_list(container, console, plain=plain, as_json=as_json)
+    cmd_list(container, console, plain=plain, as_json=as_json, refresh_usage=refresh_usage)
 
 
 @app.command("status")
@@ -97,10 +105,22 @@ def status_cmd(ctx: typer.Context) -> None:
 def info_cmd(
     ctx: typer.Context,
     profile: str | None = typer.Argument(None, help="Profile name (interactive if omitted)."),
+    refresh: bool = typer.Option(False, "--refresh", "-r", help="Force live quota refresh."),
+    cached: bool = typer.Option(False, "--cached", "-c", help="Use cached/stale data only (no network)."),
+    models: bool = typer.Option(False, "--models", "-m", help="Show per-model quota breakdown."),
 ) -> None:
-    """Show detailed metadata and status for a profile."""
-    container, console, _, as_json = _get_ctx(ctx)
-    cmd_info(container, console, profile=profile, as_json=as_json)
+    """Show detailed metadata, usage overview, and optional per-model quotas."""
+    container, console, plain, as_json = _get_ctx(ctx)
+    cmd_info(
+        container,
+        console,
+        profile=profile,
+        as_json=as_json,
+        refresh=refresh,
+        cached=cached,
+        models=models,
+        plain=plain,
+    )
 
 
 @app.command("add")
@@ -179,6 +199,8 @@ def usage_cmd(
     profile: str | None = typer.Argument(None, help="Optional profile name."),
     show_all: bool = typer.Option(False, "--all", "-a", help="Show all profiles."),
     refresh: bool = typer.Option(False, "--refresh", "-r", help="Force live API refresh."),
+    cached: bool = typer.Option(False, "--cached", "-c", help="Use cached/stale data only (no network)."),
+    models: bool = typer.Option(False, "--models", "-m", help="Show per-model quota breakdown."),
 ) -> None:
     """Show account usage and quota status."""
     container, console, plain, as_json = _get_ctx(ctx)
@@ -188,6 +210,8 @@ def usage_cmd(
         profile=profile,
         show_all=show_all,
         refresh=refresh,
+        cached=cached,
+        models=models,
         plain=plain,
         as_json=as_json,
     )
@@ -197,6 +221,8 @@ def usage_cmd(
 def quota_cmd(
     ctx: typer.Context,
     refresh: bool = typer.Option(False, "--refresh", "-r", help="Force live API refresh."),
+    cached: bool = typer.Option(False, "--cached", "-c", help="Use cached/stale data only (no network)."),
+    models: bool = typer.Option(False, "--models", "-m", help="Show per-model quota breakdown."),
 ) -> None:
     """Alias for `ap usage --all`."""
     container, console, plain, as_json = _get_ctx(ctx)
@@ -206,6 +232,8 @@ def quota_cmd(
         profile=None,
         show_all=True,
         refresh=refresh,
+        cached=cached,
+        models=models,
         plain=plain,
         as_json=as_json,
     )
@@ -215,6 +243,8 @@ def quota_cmd(
 def limits_cmd(
     ctx: typer.Context,
     refresh: bool = typer.Option(False, "--refresh", "-r", help="Force live API refresh."),
+    cached: bool = typer.Option(False, "--cached", "-c", help="Use cached/stale data only (no network)."),
+    models: bool = typer.Option(False, "--models", "-m", help="Show per-model quota breakdown."),
 ) -> None:
     """Alias for `ap usage --all`."""
     container, console, plain, as_json = _get_ctx(ctx)
@@ -224,6 +254,8 @@ def limits_cmd(
         profile=None,
         show_all=True,
         refresh=refresh,
+        cached=cached,
+        models=models,
         plain=plain,
         as_json=as_json,
     )

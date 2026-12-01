@@ -2,7 +2,7 @@
 
 <br />
 
-<img src="assets/ap-logo.svg" alt="AP — Antigravity Profiles" width="420" />
+<img src="assets/ap-logo.svg" alt="AP - Antigravity Profiles" width="480" />
 
 <br /><br />
 
@@ -378,9 +378,9 @@ Contributions, bug reports, and feature requests are welcome via [GitHub Issues]
 
 <br />
 
-<img src="assets/ap-logo-mark.svg" alt="AP Logo Mark" width="56" />
+<img src="assets/ap-logo-mark.svg" alt="AP - Antigravity Profiles" width="64" />
 
-**AP — Antigravity Profiles**  
+**AP - Antigravity Profiles**  
 *Switch accounts. Keep your workflow moving.*
 
 </div>

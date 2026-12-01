@@ -1,35 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 128" width="420" height="128" role="img" aria-label="AP — Antigravity Profiles">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 128" width="480" height="128" role="img" aria-label="AP - Antigravity Profiles">
   <defs>
-    <linearGradient id="ap-full-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#7C3AED" />
-      <stop offset="50%" stop-color="#3B82F6" />
-      <stop offset="100%" stop-color="#06B6D4" />
+    <linearGradient id="card-border" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF8A00" stop-opacity="0.7" />
+      <stop offset="35%" stop-color="#34A853" stop-opacity="0.7" />
+      <stop offset="70%" stop-color="#3B82F6" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0.85" />
     </linearGradient>
-    <linearGradient id="ap-full-wing" x1="20%" y1="100%" x2="80%" y2="0%">
-      <stop offset="0%" stop-color="#8B5CF6" />
-      <stop offset="55%" stop-color="#60A5FA" />
-      <stop offset="100%" stop-color="#22D3EE" />
+
+    <linearGradient id="ag-blue-base-b" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D6FF2" />
     </linearGradient>
-    <linearGradient id="ap-full-core" x1="50%" y1="100%" x2="50%" y2="0%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="100%" stop-color="#C4B5FD" />
-    </linearGradient>
+
+    <radialGradient id="ag-apex-orange-b" cx="50%" cy="14%" r="42%">
+      <stop offset="0%" stop-color="#FF8A00" stop-opacity="1" />
+      <stop offset="55%" stop-color="#F97316" stop-opacity="0.82" />
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="ag-left-green-b" cx="26%" cy="36%" r="36%">
+      <stop offset="0%" stop-color="#34A853" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#22C55E" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="ag-right-red-b" cx="72%" cy="32%" r="34%">
+      <stop offset="0%" stop-color="#EF4444" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#F97316" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+    </radialGradient>
+
+    <clipPath id="ag-arch-clip-b">
+      <path d="M 64 12 C 44 12, 34 42, 23 76 C 17 95, 11 108, 7 115 C 16 109, 25 99, 34 86 C 45 70, 53 63, 64 63 C 75 63, 83 70, 94 86 C 103 99, 112 109, 121 115 C 117 108, 111 95, 105 76 C 94 42, 84 12, 64 12 Z" />
+    </clipPath>
   </defs>
 
-  <!-- Full dark pill badge so wordmark & mark stay crisp on both light and dark GitHub themes -->
-  <rect x="4" y="8" width="412" height="112" rx="24" fill="#0F172A" stroke="url(#ap-full-grad)" stroke-width="2.5" />
+  <!-- Dark pill container for crisp contrast on light and dark GitHub themes -->
+  <rect x="4" y="8" width="472" height="112" rx="24" fill="#0F172A" stroke="url(#card-border)" stroke-width="2" />
 
-  <!-- Emblem mark on the left -->
-  <g transform="translate(18, 12) scale(0.82)">
-    <path d="M 28 84 Q 64 98 100 84" fill="none" stroke="url(#ap-full-grad)" stroke-width="2.5" stroke-linecap="round" opacity="0.6" />
-    <path d="M 64 22 L 96 88 L 80 88 L 64 52 L 48 88 L 32 88 Z" fill="url(#ap-full-wing)" />
-    <path d="M 64 62 L 73 76 L 64 84 L 55 76 Z" fill="url(#ap-full-core)" />
-    <circle cx="64" cy="99" r="3.5" fill="#22D3EE" />
+  <!-- Antigravity arch emblem -->
+  <g transform="translate(24, 14) scale(0.78)" clip-path="url(#ag-arch-clip-b)">
+    <rect x="0" y="0" width="128" height="128" fill="url(#ag-blue-base-b)" />
+    <rect x="0" y="0" width="128" height="128" fill="url(#ag-left-green-b)" />
+    <rect x="0" y="0" width="128" height="128" fill="url(#ag-right-red-b)" />
+    <rect x="0" y="0" width="128" height="128" fill="url(#ag-apex-orange-b)" />
   </g>
 
-  <!-- AP Wordmark -->
-  <text x="134" y="64" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="800" letter-spacing="3" fill="#F8FAFC">AP</text>
-  <rect x="196" y="49" width="6" height="6" rx="3" fill="#22D3EE" />
-  <text x="212" y="62" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="600" fill="url(#ap-full-wing)">Antigravity</text>
-  <text x="134" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="500" letter-spacing="1.6" fill="#94A3B8">PROFILES  ·  MULTI-ACCOUNT CLI</text>
+  <!-- Edited title: AP - Antigravity Profiles -->
+  <text x="140" y="61" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="25" font-weight="800" letter-spacing="0.4" fill="#F8FAFC">AP - Antigravity Profiles</text>
+  <text x="140" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="500" letter-spacing="1.4" fill="#94A3B8">MULTI-ACCOUNT CLI  ·  WINDOWS · LINUX · MACOS</text>
 </svg>

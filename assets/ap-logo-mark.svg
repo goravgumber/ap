@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="AP Antigravity Profiles Logo Mark">
+  <defs>
+    <linearGradient id="ap-bg-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6D28D9" />
+      <stop offset="52%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="ap-wing-grad" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="50%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="ap-core-grad" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded futuristic container for strong contrast on both dark and light themes -->
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#0F172A" stroke="url(#ap-bg-grad)" stroke-width="3" />
+
+  <!-- Subtle antigravity orbital arc -->
+  <path d="M 28 84 Q 64 98 100 84" fill="none" stroke="url(#ap-bg-grad)" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+
+  <!-- Upward-floating geometric A-shaped chevron -->
+  <path d="M 64 22 L 96 88 L 80 88 L 64 52 L 48 88 L 32 88 Z" fill="url(#ap-wing-grad)" />
+
+  <!-- Inner levitating diamond/crossbar core -->
+  <path d="M 64 62 L 73 76 L 64 84 L 55 76 Z" fill="url(#ap-core-grad)" />
+
+  <!-- Upward motion thrust dot -->
+  <circle cx="64" cy="99" r="3.5" fill="#22D3EE" />
+</svg>

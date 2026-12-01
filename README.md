@@ -1,120 +1,198 @@
+<div align="center">
+
+<br />
+
+<img src="assets/ap-logo.svg" alt="AP — Antigravity Profiles" width="420" />
+
+<br /><br />
+
 # AP — Antigravity Profiles
 
-**Manage multiple Google Antigravity (`agy`) accounts cleanly from a single terminal on Windows, Linux, and macOS.**
+**All your Antigravity accounts. One powerful terminal.**
 
-AP lets you keep separate Antigravity profiles (such as `p1`, `p2`, `p3`, `p4`), switch between accounts directly from your terminal with `ap switch <profile>`, monitor supported quota usage, and isolate each account's state and credentials without repeatedly logging out and signing back in.
+A Windows-first, cross-platform CLI for managing isolated Google Antigravity (`agy`) accounts, switching profiles, monitoring supported quota usage, and managing authentication from one terminal.
+
+<p>
+  <a href="https://github.com/goravgumber/ap/blob/main/CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-7C3AED?style=for-the-badge" alt="Version 0.1.0" /></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-3B82F6?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+" /></a>
+  <a href="docs/WINDOWS.md"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0EA5E9?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11" /></a>
+  <a href="docs/LINUX.md"><img src="https://img.shields.io/badge/Linux-supported-06B6D4?style=for-the-badge&logo=linux&logoColor=white" alt="Linux" /></a>
+  <a href="docs/MACOS.md"><img src="https://img.shields.io/badge/macOS-supported-6366F1?style=for-the-badge&logo=apple&logoColor=white" alt="macOS" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-8B5CF6?style=for-the-badge" alt="MIT License" /></a>
+  <a href="https://github.com/goravgumber/ap/actions/workflows/tests.yml"><img src="https://github.com/goravgumber/ap/actions/workflows/tests.yml/badge.svg" alt="GitHub Actions CI" /></a>
+</p>
+
+<br />
+
+**Switch &nbsp;·&nbsp; Isolate &nbsp;·&nbsp; Monitor &nbsp;·&nbsp; Backup &nbsp;·&nbsp; Migrate**
+
+```bash
+ap switch p2
+```
+
+</div>
 
 ---
 
 ## Project Overview
 
-If you use multiple Antigravity subscriptions, hitting a rate limit mid-session normally forces you to log out, re-authenticate in a browser, and risk overwriting local configuration or terminal state.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-AP solves this with a dedicated profile manager:
+### Why AP Exists
 
-- **Isolated profiles**: Each profile gets its own isolated home/config/cache directory (`USERPROFILE`, `HOME`, `APPDATA`, `LOCALAPPDATA` on Windows; `HOME` and `XDG_*` on Linux/macOS) and its own AP-managed credential entry in your OS credential store.
-- **Fast account switching**: Running `ap switch p2` acquires a global auth lock, swaps the active credential transactionally, launches `agy` in your **current working directory**, forwards all CLI arguments, and restores your previous global credential when `agy` exits.
-- **Windows-first cross-platform support**: Built natively for Windows 10/11 (Windows Terminal, PowerShell 5.1/7+, and Command Prompt) without Bash, WSL, or symlink privileges, while also supporting Linux and macOS via dedicated platform adapters.
+If you work across multiple Antigravity subscriptions (`p1`, `p2`, `p3`, `p4`), hitting a usage limit mid-session normally forces you to log out, re-authenticate in a browser, and risk overwriting local configuration or terminal state.
+
+**AP** keeps every account in its own isolated profile directory (`USERPROFILE`, `HOME`, `APPDATA`, `LOCALAPPDATA` on Windows; `HOME` and `XDG_*` on Linux/macOS) backed by your OS credential store.
+
+When you run `ap switch p2`, AP acquires a global auth lock, swaps the active credential transactionally, launches `agy` in your **current working directory**, forwards all CLI arguments, and restores your previous global credential on exit.
+
+</td>
+<td width="50%" valign="top">
+
+### Interactive Dashboard *(Illustrative Sample)*
+
+```text
+╭────────── AP — ANTIGRAVITY PROFILES v0.1.0 ──────────╮
+│                                                      │
+│  NAME    ACCOUNT              USAGE       STATUS     │
+│  * p1    sample1@example.com  82% left    AVAILABLE  │
+│    p2    sample2@example.com  18% left    NEAR LIMIT │
+│    p3    sample3@example.com  0% left     EXHAUSTED  │
+│    p4    (not signed in)      Unknown     UNKNOWN    │
+│                                                      │
+│  Quick Actions:                                      │
+│  [1] Switch  [2] Add  [3] Usage  [4] Details         │
+│  [5] Doctor  [Q] Quit                                │
+╰──────────────────────────────────────────────────────╯
+```
+
+<sub>*Sample values above are illustrative placeholders; live quota is queried from supported Antigravity endpoints.*</sub>
+
+</td>
+</tr>
+</table>
 
 ---
 
-## Features
+## Why AP?
 
-- **Multiple profile management**: Create, list, inspect, rename, duplicate (stripping auth state), select, and delete profiles.
-- **Isolated account state**: Separate per-profile directories for `.gemini`, configs, and caches, plus optional `--mode unified` when you want shared `HOME` history with token-only switching.
-- **Fast profile switching**: `ap switch <profile>` (or interactive selector when `<profile>` is omitted) launches a new `agy` process under the chosen profile.
-- **Windows-native process launching**: Uses `subprocess.Popen(..., shell=False)` with full support for spaces, quotes, and Unicode in forwarded arguments.
-- **PowerShell and CMD support**: Tested in Windows PowerShell and CMD; includes `--plain`, `--no-color`, and `--json` output modes.
-- **Linux and macOS adapters**: Native path resolution, `HOME`/`XDG_*` isolation, `fcntl.flock` locking, and Keychain / Secret Service support.
-- **Usage and quota monitoring**: Queries Antigravity's supported quota APIs (`retrieveUserQuotaSummary` and `fetchAvailableModels`) with TTL caching, 401 token refresh, and explicit `live`, `cached`, `stale`, and `unavailable` indicators.
-- **Interactive terminal dashboard**: Rich + Prompt Toolkit interface launched by running `ap` with no arguments.
-- **Secure OS-backed credential storage**: Uses `keyring` (Windows Credential Manager, macOS Keychain, Linux Secret Service) instead of plaintext token files.
-- **Profile backup and migration**: Create non-secret zip backups (`ap backup` / `ap restore`) and non-destructively migrate legacy `~/agyp-profiles/` (`ap migrate --dry-run`).
-- **Diagnostics**: `ap doctor` verifies OS, Python, `agy` discovery, credential store availability, permissions, locks, and migration status without exposing secrets.
-- **Session recovery**: Automatically recovers interrupted transactions (`active_tx.json`) if a previous session crashed or was terminated abruptly.
-- **Shell completions**: Built-in Typer completion support (`ap --install-completion`) for PowerShell, Bash, Zsh, and Fish.
+- ✅ **Manage multiple Antigravity subscriptions** (`p1`, `p2`, `p3`, `p4`) cleanly from one tool.
+- ⚡ **Switch profiles with a single command** (`ap switch p2`) without manually logging out and signing back in.
+- 🔒 **Keep profile state isolated** with per-profile home, config, and cache directories while preserving your terminal's `cwd`.
+- 🚀 **Preserve authentication safely** via OS-native credential storage, transactional swaps, and crash recovery.
+- 📊 **Monitor supported quota information** for Gemini and Claude with explicit `live`, `cached`, `stale`, and `unavailable` indicators.
+- ✨ **Use a clean terminal interface** built with Rich and Prompt Toolkit that works across Windows, Linux, and macOS.
 
 ---
 
-## Installation
+## Key Features
 
-AP requires **Python 3.10+** and an installed **Antigravity CLI (`agy`)**.
+<table>
+<tr>
+<td width="25%" valign="top">
 
-### Windows (PowerShell / CMD)
+### 👤 Multiple Profiles
+Create, list, inspect, rename, duplicate, select, and delete profiles cleanly.
 
-```powershell
-git clone https://github.com/goravgumber/ap.git
-cd ap
+</td>
+<td width="25%" valign="top">
 
-# Recommended: install with pipx
-pipx install .
+### ⚡ Fast Switching
+Switch accounts in one command with `ap switch p2` and forward extra `agy` flags.
 
-# Or with uv
-uv tool install .
+</td>
+<td width="25%" valign="top">
 
-# Or with pip
-python -m pip install -e .
-```
+### 📊 Usage & Quotas
+Inspect supported Gemini and Claude quota metrics and reset countdowns.
 
-**PowerShell PATH troubleshooting:**
-If `ap` is not recognized, ensure your Python `Scripts` directory (e.g., `%LOCALAPPDATA%\Programs\Python\Python312\Scripts`) or `%USERPROFILE%\.local\bin` (for `pipx`/`uv`) is in your `PATH`, then restart your terminal.
+</td>
+<td width="25%" valign="top">
 
-**Antigravity CLI (`agy.exe`) discovery:**
-AP searches `AP_AGY_PATH`, `ap config set agy-path`, `PATH`, and standard Windows locations such as `%LOCALAPPDATA%\agy\bin\agy.exe`.
+### 🔐 Secure Storage
+Store profile tokens in Windows Credential Manager, macOS Keychain, or Linux Secret Service.
 
-See [docs/WINDOWS.md](docs/WINDOWS.md) for full Windows details.
+</td>
+</tr>
+<tr>
+<td width="25%" valign="top">
 
-### Linux
+### 🖥️ Cross-Platform
+Windows-first native execution (PowerShell, CMD, Windows Terminal) plus Linux & macOS.
 
-```bash
-git clone https://github.com/goravgumber/ap.git
-cd ap
-pipx install .
-# or: python3 -m pip install --user -e .
-```
+</td>
+<td width="25%" valign="top">
 
-Requires a Secret Service backend (`gnome-keyring`, `kwallet`, or `python3-dbus`) for `keyring`. Ensure `~/.local/bin` is in `PATH`. See [docs/LINUX.md](docs/LINUX.md).
+### 🔄 Backup & Migration
+Back up and restore non-secret state, and migrate legacy `~/agyp-profiles/` safely.
 
-### macOS
+</td>
+<td width="25%" valign="top">
 
-```bash
-git clone https://github.com/goravgumber/ap.git
-cd ap
-pipx install .
-# or: python3 -m pip install --user -e .
-```
+### 🩺 Diagnostics
+Verify `agy` discovery, permissions, locks, and credential store health via `ap doctor`.
 
-Uses macOS Keychain via `keyring`. Ensure `~/.local/bin` (or Python's user `bin` directory) is in `PATH`. See [docs/MACOS.md](docs/MACOS.md).
+</td>
+<td width="25%" valign="top">
+
+### ✨ Clean TUI
+Interactive Rich + Prompt Toolkit dashboard with `--plain`, `--no-color`, and `--json`.
+
+</td>
+</tr>
+</table>
 
 ---
 
 ## Quick Start
 
+AP is installed directly from this repository (it is not published on PyPI yet). Requires **Python 3.10+** and an installed **Antigravity CLI (`agy`)**.
+
+### Step 1 — Clone
+
+```bash
+git clone https://github.com/goravgumber/ap.git
+cd ap
+```
+
+### Step 2 — Install
+
 ```powershell
-# Launch interactive dashboard
+# Recommended: install locally with pipx
+pipx install .
+
+# Or with uv
+uv tool install .
+
+# Or editable install with pip
+python -m pip install -e .
+```
+
+<details>
+<summary>PATH &amp; Antigravity CLI (<code>agy</code>) troubleshooting</summary>
+
+- **If `ap` is not recognized**: add your Python `Scripts` directory (e.g. `%LOCALAPPDATA%\Programs\Python\Python312\Scripts`) or `%USERPROFILE%\.local\bin` (Windows `pipx`/`uv`) / `~/.local/bin` (Linux/macOS) to `PATH`, then open a new terminal.
+- **If `agy` is not found**: run `ap doctor` or `ap where`, or configure `ap config set agy-path "C:\path\to\agy.exe"` / `AP_AGY_PATH`.
+
+</details>
+
+### Step 3 — Start
+
+```bash
+# Open the interactive dashboard
 ap
+```
 
-# Check CLI help, version, and environment diagnostics
-ap --help
-ap --version
-ap doctor
+Create profiles and switch between them:
 
-# Create and list profiles
+```bash
 ap add p1
 ap add p2
-ap list
-
-# Sign in and switch between profiles
 ap login p1
 ap switch p1
 ap switch p2
-
-# Pass extra flags to agy after --
-ap switch p2 -- --model gemini-3.8-flash-high
-
-# Check usage and quotas
-ap usage
-ap usage --all
 ```
 
 ---
@@ -123,147 +201,186 @@ ap usage --all
 
 Global options (placed before the subcommand): `--plain`, `--no-color`, `--json`.
 
-### Profile Management
+<details open>
+<summary><strong>👤 Profile Management</strong></summary>
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap list` | — | List all profiles, accounts, cached usage, and status |
-| `ap status` | — | Show selected profile, active session, and credential backend |
-| `ap info <profile>` | `profile` | Show account, auth status, usage, timestamps, disk size, and path |
-| `ap add <profile>` | `profile` | Create a new profile |
-| `ap rename <old> <new>` | `old`, `new` | Rename a profile and move its AP-managed credential |
-| `ap duplicate <src> <dst>` | `src`, `dst` | Clone a profile without copying auth tokens or `.gemini` credentials |
-| `ap delete <profile>` | `--yes`, `-y` | Delete a profile and its AP-managed credential |
-| `ap use <profile>` | `profile` | Mark a profile as selected without launching `agy` |
+```bash
+ap                     # Launch interactive dashboard
+ap list                # List all profiles, accounts, usage, and status
+ap status              # Show selected profile, active session, and keyring backend
+ap info p1             # Show detailed metadata, disk usage, and home path
+ap add p1              # Create a new profile
+ap rename p1 work      # Rename a profile and move its AP credential
+ap duplicate p1 p2     # Clone a profile without copying auth credentials
+ap delete p2           # Delete a profile and its AP credential (--yes to skip prompt)
+ap use p1              # Mark p1 as selected without launching agy
+```
 
-### Account Switching
+</details>
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap switch [profile]` | `--mode`, `-m` (`isolated` \| `unified`), `-- <agy-args...>` | Switch to a profile (interactive selector if omitted) and launch `agy` in the current working directory |
+<details open>
+<summary><strong>⚡ Account Switching</strong></summary>
 
-### Usage and Quotas
+```bash
+ap switch              # Open interactive profile selector and launch agy
+ap switch p1           # Switch to p1 and launch agy (isolated mode)
+ap switch p2           # Switch to p2 and launch agy
+ap switch p3 --mode unified
+ap switch p4 -- --model gemini-3.8-flash-high
+```
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap usage [profile]` | `--all` (`-a`), `--refresh` (`-r`) | Show Gemini/Claude quota buckets, source (`live`/`cached`/`stale`/`unavailable`), and status |
-| `ap quota` | `--refresh` (`-r`) | Alias for `ap usage --all` |
-| `ap limits` | `--refresh` (`-r`) | Alias for `ap usage --all` |
+</details>
 
-### Authentication
+<details open>
+<summary><strong>📊 Usage &amp; Quotas</strong></summary>
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap login <profile>` | `profile` | Launch `agy` under `<profile>` to complete authentication |
-| `ap logout <profile>` | `profile` | Clear AP-managed credentials for `<profile>` |
-| `ap reset-auth <profile>` | `profile` | Clear AP-managed credentials and local `.gemini` tokens for `<profile>` |
+```bash
+ap usage               # Show quota status for all profiles (uses TTL cache)
+ap usage --all         # Show all profiles explicitly
+ap usage p2            # Show quota for a single profile
+ap usage --refresh     # Force live API refresh
+ap quota               # Alias for `ap usage --all`
+ap limits              # Alias for `ap usage --all`
+```
 
-### Configuration
+</details>
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap config show` | — | Show current configuration (`ap config` defaults to `show`) |
-| `ap config get <key>` | `key` | Print a configuration value |
-| `ap config set <key> <val>` | `key`, `val` | Update `agy-path`, `default-mode`, `quota-cache-ttl`, or `auto-sync-interval` |
+<details open>
+<summary><strong>🔐 Authentication</strong></summary>
 
-### Diagnostics
+```bash
+ap login p1            # Launch agy under p1 to authenticate
+ap logout p1           # Clear AP-managed credentials for p1
+ap reset-auth p1       # Clear AP-managed credentials and local .gemini tokens
+```
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap doctor` | — | Check OS, Python, `agy`, credential store, permissions, locks, and migration status |
-| `ap where` | — | Print resolved AP data, profile, config, log, backup, and `agy` paths |
-| `ap logs` | `--lines` (`-n`, default `40`) | Print trailing lines from AP's secret-redacted log |
+</details>
 
-### Backups and Migration
+<details open>
+<summary><strong>🛠️ Diagnostics &amp; Configuration</strong></summary>
 
-| Command | Arguments / Options | Description |
-| :--- | :--- | :--- |
-| `ap backup <profile>` | `profile` | Create a zip archive of non-secret profile files in AP's backups directory |
-| `ap restore <profile>` | `--archive` | Restore a profile from the latest (or specified) backup archive |
-| `ap migrate` | `--dry-run`, `--yes` (`-y`), `--overwrite` | Non-destructively migrate legacy `~/agyp-profiles/` into AP |
+```bash
+ap doctor              # Run OS, Python, agy, permission, and keyring diagnostics
+ap config              # Show current configuration (same as `ap config show`)
+ap config show         # Show current configuration
+ap config get agy-path # Read a single config key
+ap config set agy-path "C:\path\to\agy.exe"
+ap where               # Print resolved AP data, config, log, backup, and agy paths
+ap logs                # Print trailing lines from AP's secret-redacted log (--lines N)
+```
+
+</details>
+
+<details open>
+<summary><strong>💾 Backup &amp; Migration</strong></summary>
+
+```bash
+ap backup p1           # Create a non-secret zip backup of p1
+ap restore p1          # Restore p1 from the latest backup (--archive <path>)
+ap migrate --dry-run   # Preview non-destructive migration from ~/agyp-profiles/
+ap migrate             # Migrate legacy AGYP profiles into AP
+```
+
+</details>
+
+Shell completions (PowerShell, Bash, Zsh, Fish) are available via Typer:
+
+```bash
+ap --install-completion
+```
 
 ---
 
 ## Architecture
 
-- **CLI layer** (`src/ap/cli.py`, `src/ap/commands/`): Typer command routing, global output flags, and Rich/Prompt Toolkit terminal UI (`src/ap/terminal/`).
-- **Profile management** (`core/profile_store.py`, `core/profile_manager.py`): Manages `profile.json`, `home/` sandboxes, validation, and credential lifecycle.
-- **Credential storage** (`security/credential_store.py`, `security/secrets.py`): OS-native `keyring` wrapper with isolated `ap.antigravity-profiles` keys and `safe_merge_token`.
-- **Platform adapters** (`platforms/windows.py`, `platforms/linux.py`, `platforms/macos.py`): OS-specific `agy` discovery, environment isolation, PID liveness checks, and private browser helpers.
-- **Process manager** (`core/process_manager.py`): Direct `subprocess.Popen(..., shell=False)` execution preserving `cwd` and forwarding signals/exit codes.
-- **Session lifecycle** (`core/session_manager.py`): Coordinates recovery check → `GlobalAuthLock` → transaction journal → credential swap → background sync → `agy` execution → final sync → global credential restore.
-- **Quota manager** (`core/quota_manager.py`): Queries Antigravity quota APIs with TTL caching and OAuth refresh.
-- **Recovery mechanism** (`core/recovery_manager.py`): Tracks `active_tx.json` and restores pre-session global credentials if a session terminates abnormally.
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for more detail.
-
----
-
-## Security Model
-
-- **Token storage**: Per-profile tokens are stored in your OS credential store (`WinVaultKeyring` on Windows, Keychain on macOS, Secret Service on Linux) under `service="ap.antigravity-profiles"`, `username="profile:<name>"`. AP does not fall back to plaintext token files if no secure backend is available.
-- **Global authentication locking**: Because Antigravity (`agy`) reads a single global credential (`service="gemini"`, `username="antigravity"`), AP acquires an exclusive lock (`auth.lock` via `msvcrt.locking` on Windows / `fcntl.flock` on POSIX) during `ap switch`. **Concurrent sessions using different profiles are intentionally blocked** so accounts cannot overwrite each other's active token.
-- **Backup and recovery**: Before modifying `gemini:antigravity`, AP backs up any existing global credential in the OS credential store (`backup:previous_global`) and restores it when `agy` exits (or on next startup if crashed).
-- **Secret protection**: Logs pass through a secret-redacting filter (`Bearer`, `access_token`, `refresh_token`, `id_token`, `GOCSPX-*`), `ap backup` excludes token files, and `ap doctor` never prints secrets.
-
-See [docs/SECURITY.md](docs/SECURITY.md) for known limitations.
-
----
-
-## Data Storage
-
-AP stores non-secret profile state, metadata, logs, locks, and backups via `platformdirs` (override with `AP_DATA_DIR`):
-
-- **Windows**: `%LOCALAPPDATA%\ap\`
-- **Linux**: `$XDG_DATA_HOME/ap/` (default `~/.local/share/ap/`)
-- **macOS**: `~/Library/Application Support/ap/`
-
-Inside `AP_DATA`:
-- `config/config.json` & `config/state.json`
-- `profiles/<name>/profile.json` & `profiles/<name>/home/`
-- `backups/`, `logs/ap.log`, `locks/`, `transactions/`
-
----
-
-## Testing
-
-Local verification on **Windows 10 (Python 3.12.10)**:
-
-- `ruff check src tests`: passed.
-- `python -m compileall -q src`: passed.
-- `python -m pytest -v`: **45 passed** (unit, validation, quota, migration, Windows adapter, and mocked `agy` integration tests).
-
-**Platform verification scope:**
-- **Windows 10**: Verified locally (`pytest`, `ruff`, `ap --version`, `ap --help`, `ap doctor`, `ap where`, `ap status`).
-- **Linux & macOS**: Adapters and GitHub Actions CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) are implemented, but have not yet been executed on live Linux/macOS hosts.
-
----
-
-## Troubleshooting
-
-- **`ap` not found after install**: Add your Python `Scripts` directory (Windows) or `~/.local/bin` (Linux/macOS / `pipx`) to `PATH` and open a new terminal.
-- **`agy` not found**: Run `ap doctor` or `ap where`. Set `ap config set agy-path "C:\path\to\agy.exe"` or `AP_AGY_PATH`.
-- **Credential store unavailable**: On Linux, ensure a Secret Service daemon (`gnome-keyring` / `kwallet`) is running. Run `ap doctor` to inspect the active `keyring` backend.
-- **Another AP session is currently active**: Wait for the active `ap switch` session to exit; if it crashed, run `ap status` or `ap doctor` to trigger automatic recovery.
-- **File locked on Windows during `delete` or `rename`**: Close any running `agy.exe` process using that profile and retry.
-
----
-
-## Development and Contributing
-
-```powershell
-python -m pip install -e ".[dev]"
-ruff check src tests
-python -m pytest -v
+```mermaid
+flowchart TD
+    CLI["CLI & Dashboard<br/>cli.py · commands/ · terminal/"] --> PM["ProfileManager & ProfileStore<br/>profile.json · home/"]
+    CLI --> SM["SessionManager<br/>session_manager.py"]
+    CLI --> QM["QuotaManager<br/>quota_manager.py"]
+    SM --> LOCK["GlobalAuthLock<br/>locks/auth.lock"]
+    SM --> REC["RecoveryManager<br/>transactions/active_tx.json"]
+    SM --> CS["CredentialStore<br/>keyring (ap.antigravity-profiles)"]
+    SM --> CTX["ProfileContext & PlatformAdapter<br/>windows.py · linux.py · macos.py"]
+    CTX --> PROC["ProcessManager<br/>subprocess.Popen (shell=False)"]
+    PROC --> AGY["Antigravity CLI (agy)"]
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+- **CLI layer** (`src/ap/cli.py`, `src/ap/commands/`): Typer command parsing, global output flags, and command dispatch.
+- **Profile manager & storage** (`core/profile_manager.py`, `core/profile_store.py`): Validates profile names, manages `profile.json`, and isolates `home/` sandboxes.
+- **Authentication & credential store** (`security/credential_store.py`, `security/secrets.py`): OS-native `keyring` wrapper with `safe_merge_token` ownership checks.
+- **Platform adapters** (`platforms/windows.py`, `platforms/linux.py`, `platforms/macos.py`): OS-specific `agy` discovery, env isolation, PID checks, and private browser helpers.
+- **Process & session managers** (`core/process_manager.py`, `core/session_manager.py`): Runs `agy` directly with `shell=False` and `cwd` preserved, while syncing tokens in the background.
+- **Quota & recovery managers** (`core/quota_manager.py`, `core/recovery_manager.py`): Fetches cached/live quota metrics and recovers interrupted transactions.
+- **Terminal dashboard** (`terminal/dashboard.py`, `terminal/profile_selector.py`, `terminal/tables.py`): Rich + Prompt Toolkit UI.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full session lifecycle.
 
 ---
 
-## Author and License
+## Security & Account Isolation
 
-**Author & Maintainer:** Gorav Gumber  
-**GitHub:** https://github.com/goravgumber  
-**Repository:** https://github.com/goravgumber/ap  
-**License:** MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **OS-backed credential storage**: Per-profile OAuth tokens are stored in your OS credential store (`WinVaultKeyring` on Windows, Keychain on macOS, Secret Service on Linux) under `service="ap.antigravity-profiles"`, `username="profile:<name>"`. AP does **not** fall back to plaintext files if no secure backend is available.
+- **Profile directory isolation**: In default `isolated` mode, AP sets `USERPROFILE`, `HOME`, `APPDATA`, and `LOCALAPPDATA` (Windows) or `HOME` and `XDG_*` (Linux/macOS) to `<AP_DATA>/profiles/<name>/home/`, keeping your terminal `cwd` unchanged.
+- **Global authentication lock & concurrent session restriction**: Because Antigravity (`agy`) reads a single shared global credential target (`service="gemini"`, `username="antigravity"`), `ap switch` acquires an exclusive lock (`auth.lock` via `msvcrt.locking` on Windows / `fcntl.flock` on POSIX). **Simultaneous sessions using different profiles are intentionally blocked** so accounts cannot overwrite each other's active token.
+- **Pre-session backup & crash recovery**: Before modifying `gemini:antigravity`, AP snapshots any existing global credential into `backup:previous_global` in the OS credential store and writes `active_tx.json`. When `agy` exits—or on next startup if crashed—AP syncs updated profile tokens and restores the previous global credential.
+- **Secret protection**: Logs pass through a secret-redacting filter (`Bearer`, `access_token`, `refresh_token`, `id_token`, `GOCSPX-*`), `ap backup` excludes token files, and `ap doctor` never prints secrets.
+
+See [docs/SECURITY.md](docs/SECURITY.md) for full details and known limitations.
+
+---
+
+## Platform Support
+
+| Platform | Adapter | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| 🪟 **Windows 10 / 11** | `WindowsAdapter` | **Primary target · Verified locally** | Native `agy.exe` discovery, Windows Credential Manager, `msvcrt.locking`, `USERPROFILE`/`APPDATA`/`LOCALAPPDATA` isolation, PowerShell & CMD |
+| 🐧 **Linux** | `LinuxAdapter` | Implemented · CI configured | `HOME`/`XDG_*` isolation, `fcntl.flock`, Secret Service via `keyring`; awaiting native host validation |
+| 🍎 **macOS** | `MacOSAdapter` | Implemented · CI configured | `HOME`/`XDG_*` isolation, `fcntl.flock`, Keychain via `keyring`; awaiting native host validation |
+
+Platform guides: [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/LINUX.md](docs/LINUX.md) · [docs/MACOS.md](docs/MACOS.md) · [docs/MIGRATION.md](docs/MIGRATION.md)
+
+---
+
+## Testing & Quality
+
+Reported **local Windows 10 (Python 3.12.10)** verification results (using mocked `agy` executables and an in-memory keyring backend for automated tests):
+
+- `python -m pytest -v`: **45 passed** (`tests/unit`, `tests/integration`, `tests/windows`)
+- `ruff check src tests`: **All checks passed**
+- `python -m compileall -q src`: **Passed**
+- `python -m pip install -e .`: **Passed** (`ap` console script verified)
+- `ap --version`, `ap --help`, `ap doctor`: **Passed**
+
+Cross-platform GitHub Actions CI ([.github/workflows/tests.yml](.github/workflows/tests.yml)) is configured for `windows-latest`, `ubuntu-latest`, and `macos-latest` on Python `3.10`, `3.11`, and `3.12`.
+
+---
+
+## Author & License
+
+**Created and maintained by Gorav Gumber**
+
+- **GitHub:** https://github.com/goravgumber
+- **Repository:** https://github.com/goravgumber/ap
+- **License:** MIT License
+
+Documentation & Legal: [LICENSE](LICENSE) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/SECURITY.md](docs/SECURITY.md)
+
+<sub>AP includes third-party attribution and preserved upstream MIT copyright notices for adapted components from the original <code>agyp</code> project in <a href="THIRD_PARTY_NOTICES.md">THIRD_PARTY_NOTICES.md</a>.</sub>
+
+---
+
+<div align="center">
+
+### ⭐ If AP is useful to you, consider giving the repository a star!
+
+Contributions, bug reports, and feature requests are welcome via [GitHub Issues](https://github.com/goravgumber/ap/issues) and [Pull Requests](https://github.com/goravgumber/ap/pulls).
+
+<br />
+
+<img src="assets/ap-logo-mark.svg" alt="AP Logo Mark" width="56" />
+
+**AP — Antigravity Profiles**  
+*Switch accounts. Keep your workflow moving.*
+
+</div>

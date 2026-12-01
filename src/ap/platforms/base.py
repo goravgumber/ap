@@ -75,3 +75,22 @@ class PlatformAdapter(ABC):
     @abstractmethod
     def open_url_private(self, url: str) -> bool:
         """Open `url` in a private/incognito browser window if possible."""
+
+    def create_private_browser_shim(self, temp_dir: Path) -> Path | None:
+        """Create a temporary `BROWSER` wrapper script for private OAuth sign-in."""
+        cmd = self.find_private_browser_command()
+        if not cmd:
+            return None
+        temp_dir.mkdir(parents=True, exist_ok=True)
+        if os.name == "nt":
+            shim = temp_dir / "ap-private-browser.cmd"
+            quoted = " ".join(f'"{c}"' if " " in c or "\\" in c else c for c in cmd)
+            shim.write_text(f'@echo off\r\n{quoted} "%~1"\r\n', encoding="utf-8")
+            return shim
+        import shlex
+
+        shim = temp_dir / "ap-private-browser.sh"
+        quoted = " ".join(shlex.quote(c) for c in cmd)
+        shim.write_text(f'#!/bin/sh\nexec {quoted} "$1"\n', encoding="utf-8")
+        shim.chmod(0o755)
+        return shim

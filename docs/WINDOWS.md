@@ -38,7 +38,9 @@ If `ap` is not recognized after installation:
 
 ## Windows Credential Manager
 
-AP stores per-profile OAuth tokens in **Windows Credential Manager** (`WinVaultKeyring`) under `ap.antigravity-profiles` (`profile:<name>`). During `ap switch`, AP transactionally swaps `LegacyGeneric:target=gemini:antigravity` and restores it when `agy.exe` exits.
+AP stores per-profile OAuth tokens in **Windows Credential Manager** (`WinVaultKeyring`) under `ap.antigravity-profiles` (`profile:<name>`).
+
+Because `agy.exe` (`go-keyring`) reads and writes `LegacyGeneric:target=gemini:antigravity` as **UTF-8** JSON (whereas Python's `keyring` uses UTF-16-LE), AP uses a native Win32 `advapi32.dll` (`CredReadW` / `CredWriteW` / `CredDeleteW`) bridge for `gemini:antigravity` during `ap login` and `ap switch`, restoring your previous global credential when `agy.exe` exits.
 
 ## Executable Detection (`agy.exe`)
 

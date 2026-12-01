@@ -94,24 +94,30 @@ def status_cmd(ctx: typer.Context) -> None:
 
 
 @app.command("info")
-def info_cmd(ctx: typer.Context, profile: str = typer.Argument(..., help="Profile name.")) -> None:
+def info_cmd(
+    ctx: typer.Context,
+    profile: str | None = typer.Argument(None, help="Profile name (interactive if omitted)."),
+) -> None:
     """Show detailed metadata and status for a profile."""
     container, console, _, as_json = _get_ctx(ctx)
     cmd_info(container, console, profile=profile, as_json=as_json)
 
 
 @app.command("add")
-def add_cmd(ctx: typer.Context, profile: str = typer.Argument(..., help="New profile name.")) -> None:
+def add_cmd(
+    ctx: typer.Context,
+    profile: str | None = typer.Argument(None, help="New profile name (interactive if omitted)."),
+) -> None:
     """Create a new profile."""
-    container, console, _, _ = _get_ctx(ctx)
-    cmd_add(container, console, profile=profile)
+    container, console, plain, _ = _get_ctx(ctx)
+    cmd_add(container, console, profile=profile, plain=plain)
 
 
 @app.command("rename")
 def rename_cmd(
     ctx: typer.Context,
-    old_name: str = typer.Argument(..., help="Existing profile name."),
-    new_name: str = typer.Argument(..., help="New profile name."),
+    old_name: str | None = typer.Argument(None, help="Existing profile name."),
+    new_name: str | None = typer.Argument(None, help="New profile name."),
 ) -> None:
     """Rename an existing profile."""
     container, console, _, _ = _get_ctx(ctx)
@@ -121,8 +127,8 @@ def rename_cmd(
 @app.command("duplicate")
 def duplicate_cmd(
     ctx: typer.Context,
-    src: str = typer.Argument(..., help="Source profile name."),
-    dst: str = typer.Argument(..., help="Destination profile name."),
+    src: str | None = typer.Argument(None, help="Source profile name."),
+    dst: str | None = typer.Argument(None, help="Destination profile name."),
 ) -> None:
     """Clone a profile without copying authentication credentials."""
     container, console, _, _ = _get_ctx(ctx)
@@ -132,7 +138,7 @@ def duplicate_cmd(
 @app.command("delete")
 def delete_cmd(
     ctx: typer.Context,
-    profile: str = typer.Argument(..., help="Profile name to delete."),
+    profile: str | None = typer.Argument(None, help="Profile name to delete."),
     yes: bool = typer.Option(False, "--yes", "-y", help="Skip confirmation prompt."),
 ) -> None:
     """Delete a profile and its AP-managed credentials."""
@@ -143,7 +149,7 @@ def delete_cmd(
 @app.command("use")
 def use_cmd(
     ctx: typer.Context,
-    profile: str = typer.Argument(..., help="Profile name to mark as selected."),
+    profile: str | None = typer.Argument(None, help="Profile name to mark as selected."),
 ) -> None:
     """Mark a profile as the active/selected profile without launching agy."""
     container, console, _, _ = _get_ctx(ctx)
@@ -224,22 +230,40 @@ def limits_cmd(
 
 
 @app.command("login")
-def login_cmd(ctx: typer.Context, profile: str = typer.Argument(..., help="Profile name.")) -> None:
-    """Launch `agy` under a profile to authenticate."""
-    container, console, _, _ = _get_ctx(ctx)
-    cmd_login(container, console, profile=profile)
+def login_cmd(
+    ctx: typer.Context,
+    profile: str | None = typer.Argument(None, help="Profile name (interactive if omitted)."),
+    email: str | None = typer.Option(None, "--email", "-e", help="Expected Google account email."),
+    force: bool = typer.Option(False, "--force", "-f", help="Replace any existing account binding."),
+) -> None:
+    """Launch an isolated OAuth sign-in flow for a profile."""
+    container, console, plain, _ = _get_ctx(ctx)
+    cmd_login(
+        container,
+        console,
+        profile=profile,
+        expected_email=email,
+        force=force,
+        plain=plain,
+    )
 
 
 @app.command("logout")
-def logout_cmd(ctx: typer.Context, profile: str = typer.Argument(..., help="Profile name.")) -> None:
+def logout_cmd(
+    ctx: typer.Context,
+    profile: str | None = typer.Argument(None, help="Profile name (interactive if omitted)."),
+) -> None:
     """Clear AP-managed credentials for a profile."""
     container, console, _, _ = _get_ctx(ctx)
     cmd_reset_auth(container, console, profile=profile)
 
 
 @app.command("reset-auth")
-def reset_auth_cmd(ctx: typer.Context, profile: str = typer.Argument(..., help="Profile name.")) -> None:
-    """Clear AP-managed credentials for a profile so next launch prompts for login."""
+def reset_auth_cmd(
+    ctx: typer.Context,
+    profile: str | None = typer.Argument(None, help="Profile name (interactive if omitted)."),
+) -> None:
+    """Clear AP-managed credentials for a profile so next login prompts cleanly."""
     container, console, _, _ = _get_ctx(ctx)
     cmd_reset_auth(container, console, profile=profile)
 

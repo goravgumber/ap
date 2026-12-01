@@ -8,6 +8,7 @@ from rich.console import Console
 from ap.core.container import AppContainer
 from ap.core.process_manager import ProcessLaunchError
 from ap.core.profile_manager import ProfileError
+from ap.core.recovery_manager import RecoveryError
 from ap.core.session_manager import AgyNotFoundError
 from ap.security.credential_store import CredentialStoreUnavailableError
 from ap.security.locking import LockAcquisitionError
@@ -48,13 +49,27 @@ def cmd_switch(
             args=agy_args,
             mode=eff_mode,
         )
+    except LockAcquisitionError as exc:
+        console.print(
+            "\n[ap.err]Another AP session is currently using the global Antigravity\n"
+            "authentication slot.[/]\n\n"
+            f"[ap.muted]{exc}[/]\n"
+            "Close the other AP session before switching accounts."
+        )
+        raise typer.Exit(code=1) from exc
+    except AgyNotFoundError as exc:
+        console.print(
+            f"[ap.err]Antigravity CLI not found:[/] {exc}\n"
+            "[ap.muted]Run `ap doctor` to inspect executable discovery.[/]"
+        )
+        raise typer.Exit(code=1) from exc
     except (
-        AgyNotFoundError,
-        LockAcquisitionError,
         CredentialStoreUnavailableError,
         ProcessLaunchError,
+        RecoveryError,
         ValidationError,
         ProfileError,
+        RuntimeError,
     ) as exc:
         console.print(f"[ap.err]Error:[/] {exc}")
         raise typer.Exit(code=1) from exc

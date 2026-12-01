@@ -2,7 +2,7 @@
 
 <br />
 
-<img src="assets/ap-logo.svg" alt="AP - Antigravity Profiles" width="480" />
+<img src="assets/ap-logo.svg" alt="AP - Antigravity Profiles" width="540" />
 
 <br /><br />
 
@@ -185,15 +185,65 @@ python -m pip install -e .
 ap
 ```
 
-Create profiles and switch between them:
+---
 
-```bash
+## Getting Started with Multiple Accounts
+
+Creating a profile (`ap add`) only creates its isolated directory structure—it does **not** authenticate it. Use `ap login` to bind each profile to its own Google account.
+
+### Step 1 — Create profiles
+
+```powershell
 ap add p1
 ap add p2
+ap add p3
+ap add p4
+```
+
+You can also run `ap add` without arguments for an interactive creation flow.
+
+### Step 2 — Authenticate each profile separately
+
+```powershell
 ap login p1
+ap login p2
+ap login p3
+ap login p4
+```
+
+Each `ap login` clears the temporary global Antigravity slot, launches an isolated environment (and a private/incognito browser window when available), and waits for you to sign in with the **intended Google account** for that profile. After sign-in, AP verifies the email identity and saves the token under that profile.
+
+### Step 3 — Verify profile identity
+
+```powershell
+ap list
+ap info p1
+ap info p2
+```
+
+Confirm that each profile shows its own distinct Google email address and `Connected` status.
+
+### Step 4 — Switch between profiles
+
+```powershell
 ap switch p1
 ap switch p2
 ```
+
+AP acquires an exclusive global authentication lock (`auth.lock`), backs up your previous global credential, loads the selected profile's credential, launches `agy` in your current working directory, and restores your previous global credential on exit.
+
+> **Note:** Because `agy` uses a single global credential entry (`gemini:antigravity`), AP blocks concurrent `ap switch` or `ap login` sessions to prevent accounts from overwriting each other.
+
+### Step 5 — Change an account
+
+If you accidentally signed into the wrong Google account for a profile:
+
+```powershell
+ap reset-auth p2
+ap login p2
+```
+
+`ap reset-auth` clears only `p2`'s AP-managed credentials so you can bind a different Google account cleanly.
 
 ---
 
@@ -346,7 +396,7 @@ Platform guides: [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/LINUX.md](docs/LINU
 
 Reported **local Windows 10 (Python 3.12.10)** verification results (using mocked `agy` executables and an in-memory keyring backend for automated tests):
 
-- `python -m pytest -v`: **45 passed** (`tests/unit`, `tests/integration`, `tests/windows`)
+- `python -m pytest -v`: **57 passed, 1 skipped** (`tests/unit`, `tests/integration`, `tests/windows`; opt-in real-account test skipped by default)
 - `ruff check src tests`: **All checks passed**
 - `python -m compileall -q src`: **Passed**
 - `python -m pip install -e .`: **Passed** (`ap` console script verified)

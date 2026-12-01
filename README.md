@@ -256,9 +256,13 @@ Global options (placed before the subcommand): `--plain`, `--no-color`, `--json`
 
 ```bash
 ap                     # Launch interactive dashboard
-ap list                # List all profiles, accounts, usage, and status
+ap list                # List all profiles (fast cache-only usage status)
+ap list --refresh-usage # Fetch live usage for all profiles before listing
 ap status              # Show selected profile, active session, and keyring backend
-ap info p1             # Show detailed metadata, disk usage, and home path
+ap info p1             # Show profile details & usage (fetches live if uncached)
+ap info p1 --refresh   # Force live quota refresh
+ap info p1 --cached    # Show cached/stale data only (no network)
+ap info p1 --models    # Include per-model quota breakdown
 ap add p1              # Create a new profile
 ap rename p1 work      # Rename a profile and move its AP credential
 ap duplicate p1 p2     # Clone a profile without copying auth credentials
@@ -285,13 +289,18 @@ ap switch p4 -- --model gemini-3.8-flash-high
 <summary><strong>📊 Usage &amp; Quotas</strong></summary>
 
 ```bash
-ap usage               # Show quota status for all profiles (uses TTL cache)
-ap usage --all         # Show all profiles explicitly
-ap usage p2            # Show quota for a single profile
-ap usage --refresh     # Force live API refresh
-ap quota               # Alias for `ap usage --all`
-ap limits              # Alias for `ap usage --all`
+ap usage                          # Show family summary for all profiles (uses TTL cache)
+ap usage --all                    # Show all profiles explicitly
+ap usage --all --refresh          # Force live API refresh across all profiles
+ap usage --all --models --refresh # Per-model quota breakdown across all profiles
+ap usage p1 --models              # Per-model quota breakdown for p1
+ap usage p1 --models --refresh    # Force live per-model refresh for p1
+ap usage --cached                 # Cache-only mode (no network requests)
+ap quota                          # Alias for `ap usage --all`
+ap limits                         # Alias for `ap usage --all`
 ```
+
+<sub>**Note on authentication vs. usage:** A profile can be `Connected` (authenticated) while quota data is `unavailable` or `stale` (for example, on network timeout, rate limiting, or expired tokens). Summary percentages show the lowest remaining % per family; use `--models` for individual model quotas and reset times.</sub>
 
 </details>
 
@@ -396,7 +405,7 @@ Platform guides: [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/LINUX.md](docs/LINU
 
 Reported **local Windows 10 (Python 3.12.10)** verification results (using mocked `agy` executables and an in-memory keyring backend for automated tests):
 
-- `python -m pytest -v`: **66 passed, 1 skipped** (`tests/unit`, `tests/integration`, `tests/windows`; opt-in local smoke check skipped by default)
+- `python -m pytest -v`: **72 passed, 1 skipped** (`tests/unit`, `tests/integration`, `tests/windows`; opt-in local smoke check skipped by default)
 - `ruff check src tests`: **All checks passed**
 - `python -m compileall -q src`: **Passed**
 - `python -m pip install -e .`: **Passed** (`ap` console script verified)

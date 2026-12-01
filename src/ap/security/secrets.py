@@ -19,23 +19,29 @@ def _parse_token_dict(token_str: str | dict[str, Any] | None) -> dict[str, Any] 
         return None
 
 
-def extract_email(token_str: str | dict[str, Any] | None) -> str | None:
-    """Extract normalized lowercase email from `id_token_email`, `email`, or JWT `id_token`."""
+def extract_email_claim(token_str: str | dict[str, Any] | None) -> tuple[str | None, str]:
+    """Extract an unverified email claim from token fields or unsigned JWT payload.
+
+    Returns `(email, source_kind)` where `source_kind` is one of:
+    - `'token_email_field'`
+    - `'id_token_jwt_claim'`
+    - `'none'`
+    """
     data = _parse_token_dict(token_str)
     if not data:
-        return None
+        return None, "none"
 
     for key in ("id_token_email", "email"):
         val = data.get(key)
         if isinstance(val, str) and "@" in val:
-            return val.strip().lower()
+            return val.strip().lower(), "token_email_field"
 
     tok_obj = data.get("token")
     if isinstance(tok_obj, dict):
         for key in ("id_token_email", "email"):
             val = tok_obj.get(key)
             if isinstance(val, str) and "@" in val:
-                return val.strip().lower()
+                return val.strip().lower(), "token_email_field"
 
     id_token = data.get("id_token")
     if isinstance(id_token, str) and "." in id_token:
@@ -46,10 +52,16 @@ def extract_email(token_str: str | dict[str, Any] | None) -> str | None:
                 payload = json.loads(base64.urlsafe_b64decode(padded))
                 email = payload.get("email")
                 if isinstance(email, str) and "@" in email:
-                    return email.strip().lower()
+                    return email.strip().lower(), "id_token_jwt_claim"
         except Exception:
             pass
-    return None
+    return None, "none"
+
+
+def extract_email(token_str: str | dict[str, Any] | None) -> str | None:
+    """Extract normalized lowercase email claim from `id_token_email`, `email`, or JWT `id_token`."""
+    email, _ = extract_email_claim(token_str)
+    return email
 
 
 def extract_access_token(token_str: str | dict[str, Any] | None) -> str | None:

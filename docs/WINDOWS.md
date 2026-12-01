@@ -64,3 +64,22 @@ pipx uninstall antigravity-profiles
 ```
 
 Uninstalling removes the `ap` CLI without deleting your `%LOCALAPPDATA%\ap` profiles or Windows Credential Manager entries.
+
+## Manual Two-Account Acceptance Checklist
+
+To verify live multi-account switching with two real Google accounts on Windows:
+
+```powershell
+ap add p1
+ap add p2
+ap login p1 --email first-account@example.com
+ap login p2 --email second-account@example.com
+ap list
+ap switch p1
+ap switch p2
+```
+
+Confirm:
+1. `ap list` shows `first-account@example.com` for `p1` and `second-account@example.com` for `p2`.
+2. `ap switch p1` launches `agy.exe` authenticated as the first account; exiting restores your previous global credential.
+3. `ap switch p2` launches `agy.exe` authenticated as the second account.

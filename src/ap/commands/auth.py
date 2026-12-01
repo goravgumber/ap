@@ -108,14 +108,18 @@ def cmd_login(
         )
         raise typer.Exit(code=1)
 
+    if not result.browser_isolated and result.browser_warning:
+        console.print(f"\n[ap.warn]Warning:[/] {result.browser_warning}")
+
     console.print(
         Panel(
-            f"[bold]Profile:[/]         {result.profile}\n"
-            f"[bold]Authentication:[/]  [ap.ok]Completed[/]\n"
-            f"[bold]Google account:[/]  [ap.accent]{result.email}[/]\n"
-            f"[bold]Profile binding:[/] [ap.ok]Verified[/]\n\n"
+            f"[bold]Profile:[/]           {result.profile}\n"
+            f"[bold]Authentication:[/]    [ap.ok]Completed[/]\n"
+            f"[bold]Google account:[/]    [ap.accent]{result.email}[/]\n"
+            f"[bold]Identity source:[/]   OAuth token claim ({result.identity_source}, unverified offline)\n"
+            f"[bold]Profile ownership:[/] [ap.ok]Bound to {result.email}[/]\n\n"
             f"Your [bold]{result.profile}[/] profile is ready.",
-            title="[ap.ok]AP — Account verification[/]",
+            title="[ap.ok]AP — Account binding complete[/]",
             box=box.ASCII if plain else box.ROUNDED,
             padding=(1, 2),
         )

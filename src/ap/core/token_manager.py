@@ -7,7 +7,6 @@ from pathlib import Path
 
 from ap.core.profile_store import ProfileStore
 from ap.security.credential_store import CredentialStore
-from ap.security.permissions import safe_rmtree
 from ap.security.secrets import safe_merge_token
 from ap.utils.logging import get_logger
 
@@ -84,12 +83,22 @@ class TokenManager:
                 shutil.copy2(best_src, canonical)
 
     def strip_auth_files(self, profile_home: Path) -> int:
-        """Remove local token files and `.gemini` auth state inside `profile_home`."""
+        """Remove ONLY identified auth artifacts inside `profile_home`.
+
+        Preserves `.gemini/config/`, `settings.json`, `installation_id`, `cache/`,
+        conversations, and other unrelated user state.
+        """
         stripped = 0
         for rel in TOKEN_RELPATHS:
             p = profile_home / rel
-            if p.exists():
+            if p.is_file():
                 p.unlink(missing_ok=True)
+                stripped += 1
+
+        for legacy_name in ("keyring_token.json", "keyring_token.json.bak", ".auth_saved"):
+            lp = profile_home / legacy_name
+            if lp.is_file():
+                lp.unlink(missing_ok=True)
                 stripped += 1
 
         agy_inner = profile_home / ".agy_accounts"
@@ -99,16 +108,11 @@ class TokenManager:
                     if slot.is_dir():
                         for rel in TOKEN_RELPATHS:
                             t = slot / rel
-                            if t.exists():
+                            if t.is_file():
                                 t.unlink(missing_ok=True)
                                 stripped += 1
             except OSError:
                 pass
-
-        gemini_dir = profile_home / ".gemini"
-        if gemini_dir.exists():
-            safe_rmtree(gemini_dir)
-            stripped += 1
 
         return stripped
 

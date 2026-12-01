@@ -20,7 +20,7 @@ _log = get_logger("recovery")
 
 
 class RecoveryError(RuntimeError):
-    """Raised when global credential restoration fails."""
+    """Raised when global credential restoration or verification fails."""
 
 
 class RecoveryManager:
@@ -58,20 +58,31 @@ class RecoveryManager:
         else:
             self.cred_store.clear_tx_global_backup()
 
+        pid = os.getpid()
         tx = {
             "profile": profile_name,
             "mode": mode,
-            "pid": os.getpid(),
+            "pid": pid,
+            "parent_pid": pid,
+            "child_pid": None,
             "had_previous_global": bool(prev_global),
             "started_at": time.time(),
         }
         atomic_write_json(self.paths.active_tx_file, tx, restrict=True)
 
-    def commit_and_restore(self) -> None:
-        """Restore the pre-session global `agy` credential and clear the transaction journal.
+    def record_child_pid(self, child_pid: int) -> None:
+        """Persist the spawned Antigravity child PID into `active_tx.json`."""
+        tx = self.read_active_transaction()
+        if tx is None:
+            return
+        tx["child_pid"] = child_pid
+        atomic_write_json(self.paths.active_tx_file, tx, restrict=True)
 
-        Never deletes `backup:previous_global` or `active_tx.json` if restoration fails,
-        so recovery can retry on the next invocation.
+    def commit_and_restore(self) -> None:
+        """Restore the pre-session global `agy` credential and verify before clearing journal.
+
+        Never clears `backup:previous_global` or `active_tx.json` if restoration or
+        verification fails.
         """
         tx = self.read_active_transaction()
         if tx is None:
@@ -79,24 +90,40 @@ class RecoveryManager:
 
         if tx.get("had_previous_global"):
             prev = self.cred_store.get_tx_global_backup()
-            if prev:
-                try:
-                    self.cred_store.set_global_agy_token(prev)
-                except Exception as exc:
-                    _log.error("Failed to restore previous global credential: %s", exc)
-                    raise RecoveryError(
-                        "Failed to restore your previous global Antigravity credential. "
-                        "Transaction backup was preserved for automatic recovery."
-                    ) from exc
+            if not prev:
+                _log.error("Transaction backup missing for expected previous global credential.")
+                raise RecoveryError(
+                    "Expected previous global credential backup is missing. "
+                    "Transaction journal preserved for manual inspection."
+                )
+            try:
+                self.cred_store.set_global_agy_token(prev)
+                read_back = self.cred_store.get_global_agy_token()
+                if read_back != prev:
+                    raise RecoveryError("Read-back verification failed after restoring global credential.")
+            except RecoveryError:
+                raise
+            except Exception as exc:
+                _log.error("Failed to restore previous global credential: %s", exc)
+                raise RecoveryError(
+                    "Failed to restore your previous global Antigravity credential. "
+                    "Transaction backup and journal were preserved for automatic recovery."
+                ) from exc
         else:
-            if not self.cred_store.delete_global_agy_token():
-                _log.warning("Could not clear temporary global Antigravity credential.")
+            deleted = self.cred_store.delete_global_agy_token()
+            remaining = self.cred_store.get_global_agy_token()
+            if not deleted or remaining is not None:
+                _log.error("Failed to delete temporary global Antigravity credential.")
+                raise RecoveryError(
+                    "Failed to remove temporary global Antigravity credential. "
+                    "Transaction journal preserved for automatic recovery."
+                )
 
         self.cred_store.clear_tx_global_backup()
         self.paths.active_tx_file.unlink(missing_ok=True)
 
     def recover_if_interrupted(self) -> str | None:
-        """Recover from an interrupted session if no active session holds the lock/PID.
+        """Recover from an interrupted session only if both parent and child PIDs are dead.
 
         Returns the recovered profile name if recovery ran, else None.
         """
@@ -104,8 +131,12 @@ class RecoveryManager:
         if not tx:
             return None
 
-        pid = int(tx.get("pid") or 0)
-        if pid and self.platform.is_pid_running(pid):
+        parent_pid = int(tx.get("parent_pid") or tx.get("pid") or 0)
+        child_pid = int(tx.get("child_pid") or 0)
+
+        if parent_pid and self.platform.is_pid_running(parent_pid):
+            return None
+        if child_pid and self.platform.is_pid_running(child_pid):
             return None
 
         lock = GlobalAuthLock(self.paths.auth_lock_file, profile_name="recovery")
@@ -117,6 +148,13 @@ class RecoveryManager:
         try:
             tx = self.read_active_transaction()
             if not tx:
+                return None
+
+            parent_pid = int(tx.get("parent_pid") or tx.get("pid") or 0)
+            child_pid = int(tx.get("child_pid") or 0)
+            if (parent_pid and self.platform.is_pid_running(parent_pid)) or (
+                child_pid and self.platform.is_pid_running(child_pid)
+            ):
                 return None
 
             profile_name = tx.get("profile")

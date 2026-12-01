@@ -25,7 +25,7 @@ def _make_fake_login_process(
 ):
     """Return a fake `process_mgr.run` that simulates `agy` OAuth or session behavior."""
 
-    def _fake_run(executable, args, cwd, env):
+    def _fake_run(executable, args, cwd, env, on_spawn=None):
         # Verify global slot was cleared before fresh login
         if raise_exc is not None:
             raise raise_exc
@@ -78,7 +78,7 @@ def test_two_profiles_login_independently_and_survive_restart(
     # 4. Switch to p1 and p2 and verify each injects its own credential into global slot
     seen_emails: list[str | None] = []
 
-    def _capture_switch(executable, args, cwd, env):
+    def _capture_switch(executable, args, cwd, env, on_spawn=None):
         seen_emails.append(extract_email(c2.cred_store.get_global_agy_token()))
         return 0
 
@@ -237,6 +237,7 @@ def test_restore_failure_preserves_backup_and_releases_lock(
     tx = container.recovery_mgr.read_active_transaction()
     assert tx is not None
     tx["pid"] = 99999999
+    tx["parent_pid"] = 99999999
     container.paths.active_tx_file.write_text(json.dumps(tx), encoding="utf-8")
 
     recovered = container.recovery_mgr.recover_if_interrupted()
@@ -300,12 +301,14 @@ def test_cli_login_and_list_ux(
     tok1 = make_token_json("acct1@example.com")
     monkeypatch.setattr(
         "ap.core.process_manager.ProcessManager.run",
-        lambda self, executable, args, cwd, env: (mem_kr.set_password("gemini", "antigravity", tok1) or 0),
+        lambda self, executable, args, cwd, env, on_spawn=None: (
+            mem_kr.set_password("gemini", "antigravity", tok1) or 0
+        ),
     )
 
     res_login = runner.invoke(app, ["login", "p1"])
     assert res_login.exit_code == 0
-    assert "Account verification" in res_login.stdout
+    assert "Account binding complete" in res_login.stdout
     assert "acct1@example.com" in res_login.stdout
 
     res_list = runner.invoke(app, ["list"])

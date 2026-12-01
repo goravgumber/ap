@@ -19,9 +19,9 @@ from ap.core.profile_store import ProfileStore
 from ap.core.recovery_manager import RecoveryManager
 from ap.core.token_manager import TokenManager
 from ap.platforms.base import PlatformAdapter
-from ap.security.credential_store import CredentialStore
+from ap.security.credential_store import CredentialOperationError, CredentialStore
 from ap.security.locking import GlobalAuthLock
-from ap.security.secrets import extract_email, safe_merge_token
+from ap.security.secrets import extract_email, extract_email_claim, safe_merge_token
 from ap.utils.logging import get_logger
 from ap.utils.paths import AppPaths
 
@@ -43,6 +43,8 @@ class LoginResult:
     verified: bool
     exit_code: int
     browser_isolated: bool
+    identity_source: str = "none"
+    browser_warning: str | None = None
     error: str | None = None
 
 
@@ -163,6 +165,7 @@ class SessionManager:
                 args=args,
                 cwd=work_dir,
                 env=env,
+                on_spawn=self.recovery_mgr.record_child_pid,
             )
         finally:
             stop_event.set()
@@ -232,14 +235,12 @@ class SessionManager:
         browser_isolated = False
 
         try:
+            # Strip only stale local auth token files; preserve .gemini config/cache/state.
+            # With --force, keep existing OS credential & metadata intact until replacement succeeds!
+            self.token_mgr.strip_auth_files(profile_home)
             if force:
-                self.token_mgr.strip_auth_files(profile_home)
-                self.cred_store.delete_profile_token(summary.name)
-                self.store.update_metadata(summary.name, email=None, quota=None)
                 bound_email = expected_email.strip().lower() if expected_email else None
             else:
-                # Strip stale local token files so agy does not inherit an old local slot
-                self.token_mgr.strip_auth_files(profile_home)
                 bound_email = (
                     expected_email.strip().lower()
                     if expected_email
@@ -266,11 +267,19 @@ class SessionManager:
 
             env = self.context.build_env(profile_home, mode="isolated")
             shim = self.platform.create_private_browser_shim(temp_browser_dir)
+            browser_warning: str | None = None
             if shim is not None:
                 env["BROWSER"] = str(shim)
                 browser_isolated = True
+            else:
+                browser_warning = (
+                    "No supported private browser detected; your default browser may reuse an "
+                    "existing Google session. Select the intended account carefully."
+                )
 
             _step("env", "done", "Profile environment prepared")
+            if browser_warning:
+                _step("browser", "active", browser_warning)
             _step("auth", "active", "Waiting for Google authentication in Antigravity")
 
             exit_code = self.process_mgr.run(
@@ -278,9 +287,10 @@ class SessionManager:
                 args=(),
                 cwd=work_dir,
                 env=env,
+                on_spawn=self.recovery_mgr.record_child_pid,
             )
 
-            _step("verify", "active", "Verifying Google identity")
+            _step("verify", "active", "Inspecting OAuth identity claim")
             captured_tok = self.cred_store.get_global_agy_token()
             if not captured_tok:
                 return LoginResult(
@@ -289,13 +299,14 @@ class SessionManager:
                     verified=False,
                     exit_code=exit_code,
                     browser_isolated=browser_isolated,
+                    browser_warning=browser_warning,
                     error=(
                         "No credentials were captured during sign-in. "
                         "Authentication may have been cancelled."
                     ),
                 )
 
-            detected_email = extract_email(captured_tok)
+            detected_email, id_source = extract_email_claim(captured_tok)
             if not detected_email:
                 return LoginResult(
                     profile=summary.name,
@@ -303,9 +314,10 @@ class SessionManager:
                     verified=False,
                     exit_code=exit_code,
                     browser_isolated=browser_isolated,
+                    browser_warning=browser_warning,
                     error=(
-                        "Credentials were returned, but the Google account email could not be "
-                        "verified from the token."
+                        "Credentials were returned, but no Google account email claim could be "
+                        "extracted from the token."
                     ),
                 )
 
@@ -322,6 +334,8 @@ class SessionManager:
                     verified=False,
                     exit_code=exit_code,
                     browser_isolated=browser_isolated,
+                    identity_source=id_source,
+                    browser_warning=browser_warning,
                     error=(
                         f"Account binding rejected ({status}). "
                         f"Run `ap reset-auth {summary.name}` if you want to switch this profile "
@@ -330,26 +344,29 @@ class SessionManager:
                 )
 
             _step("save", "active", "Saving profile credentials")
-            self.cred_store.set_profile_token(summary.name, merged_tok)
-            persisted = self.cred_store.get_profile_token(summary.name)
-            if not persisted or extract_email(persisted) != final_email:
+            try:
+                self.cred_store.set_profile_token(summary.name, merged_tok)
+            except CredentialOperationError as exc:
                 return LoginResult(
                     profile=summary.name,
                     email=final_email,
                     verified=False,
                     exit_code=exit_code,
                     browser_isolated=browser_isolated,
-                    error="Credential persistence verification failed after writing to the OS store.",
+                    identity_source=id_source,
+                    browser_warning=browser_warning,
+                    error=f"Credential persistence verification failed: {exc}",
                 )
 
             self.store.update_metadata(
                 summary.name,
                 email=final_email,
+                quota=None if force else summary.meta.quota,
                 last_used=datetime.now(timezone.utc).isoformat(),
             )
             self.config_mgr.set_selected_profile(summary.name)
-            _step("verify", "done", f"Verified {final_email}")
-            _step("save", "done", "Credentials saved")
+            _step("verify", "done", f"Email claim extracted: {final_email} ({id_source})")
+            _step("save", "done", "Credentials persisted")
 
             return LoginResult(
                 profile=summary.name,
@@ -357,6 +374,8 @@ class SessionManager:
                 verified=True,
                 exit_code=exit_code,
                 browser_isolated=browser_isolated,
+                identity_source=id_source,
+                browser_warning=browser_warning,
             )
         finally:
             shutil.rmtree(temp_browser_dir, ignore_errors=True)

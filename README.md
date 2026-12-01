@@ -396,7 +396,7 @@ Platform guides: [docs/WINDOWS.md](docs/WINDOWS.md) · [docs/LINUX.md](docs/LINU
 
 Reported **local Windows 10 (Python 3.12.10)** verification results (using mocked `agy` executables and an in-memory keyring backend for automated tests):
 
-- `python -m pytest -v`: **57 passed, 1 skipped** (`tests/unit`, `tests/integration`, `tests/windows`; opt-in real-account test skipped by default)
+- `python -m pytest -v`: **66 passed, 1 skipped** (`tests/unit`, `tests/integration`, `tests/windows`; opt-in local smoke check skipped by default)
 - `ruff check src tests`: **All checks passed**
 - `python -m compileall -q src`: **Passed**
 - `python -m pip install -e .`: **Passed** (`ap` console script verified)

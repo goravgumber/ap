@@ -75,6 +75,7 @@ def test_recovery_restores_previous_global_credential(container: AppContainer) -
     tx = container.recovery_mgr.read_active_transaction()
     assert tx is not None
     tx["pid"] = 99999999  # dead PID
+    tx["parent_pid"] = 99999999
     container.paths.active_tx_file.write_text(json.dumps(tx), encoding="utf-8")
 
     recovered = container.recovery_mgr.recover_if_interrupted()

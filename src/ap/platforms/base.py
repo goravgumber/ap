@@ -85,7 +85,7 @@ class PlatformAdapter(ABC):
         if os.name == "nt":
             shim = temp_dir / "ap-private-browser.cmd"
             quoted = " ".join(f'"{c}"' if " " in c or "\\" in c else c for c in cmd)
-            shim.write_text(f'@echo off\r\n{quoted} "%~1"\r\n', encoding="utf-8")
+            shim.write_text(f"@echo off\r\n{quoted} %*\r\n", encoding="utf-8")
             return shim
         import shlex
 

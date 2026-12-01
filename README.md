@@ -2,7 +2,7 @@
 
 <br />
 
-<img src="assets/ap-logo.svg" alt="AP - Antigravity Profiles" width="540" />
+<img src="assets/ap-logo.svg?v=2" alt="AP - Antigravity Profiles" width="600" />
 
 <br /><br />
 

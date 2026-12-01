@@ -9,8 +9,8 @@
 ## Installation
 
 ```bash
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 pipx install .
 # or: python3 -m pip install --user -e .
 ```

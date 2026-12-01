@@ -5,8 +5,8 @@ Thank you for your interest in contributing to **AP (Antigravity Profiles)**!
 ## Development Setup
 
 ```powershell
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 python -m pip install -e ".[dev]"
 ```
 

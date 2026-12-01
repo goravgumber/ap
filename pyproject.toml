@@ -46,10 +46,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/goravgumber/antigravity-profiles"
-Repository = "https://github.com/goravgumber/antigravity-profiles"
-Issues = "https://github.com/goravgumber/antigravity-profiles/issues"
-Changelog = "https://github.com/goravgumber/antigravity-profiles/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/goravgumber/ap"
+Repository = "https://github.com/goravgumber/ap"
+Issues = "https://github.com/goravgumber/ap/issues"
+Changelog = "https://github.com/goravgumber/ap/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ap = "ap.cli:main"

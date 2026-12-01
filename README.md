@@ -43,8 +43,8 @@ AP requires **Python 3.10+** and an installed **Antigravity CLI (`agy`)**.
 ### Windows (PowerShell / CMD)
 
 ```powershell
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 
 # Recommended: install with pipx
 pipx install .
@@ -67,8 +67,8 @@ See [docs/WINDOWS.md](docs/WINDOWS.md) for full Windows details.
 ### Linux
 
 ```bash
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 pipx install .
 # or: python3 -m pip install --user -e .
 ```
@@ -78,8 +78,8 @@ Requires a Secret Service backend (`gnome-keyring`, `kwallet`, or `python3-dbus`
 ### macOS
 
 ```bash
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 pipx install .
 # or: python3 -m pip install --user -e .
 ```
@@ -265,5 +265,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 **Author & Maintainer:** Gorav Gumber  
 **GitHub:** https://github.com/goravgumber  
-**Repository:** https://github.com/goravgumber/antigravity-profiles  
+**Repository:** https://github.com/goravgumber/ap  
 **License:** MIT License — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

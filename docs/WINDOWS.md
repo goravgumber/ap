@@ -13,8 +13,8 @@ No Bash, WSL, Administrator privileges, or Developer Mode symlink permissions ar
 ### PowerShell
 
 ```powershell
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 pipx install .
 # Or with uv:
 # uv tool install .
@@ -25,8 +25,8 @@ pipx install .
 ### Command Prompt (CMD)
 
 ```cmd
-git clone https://github.com/goravgumber/antigravity-profiles.git
-cd antigravity-profiles
+git clone https://github.com/goravgumber/ap.git
+cd ap
 python -m pip install -e .
 ```
 

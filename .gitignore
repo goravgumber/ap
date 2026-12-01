@@ -1,0 +1,63 @@
+# Python & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local environment secrets (retain .env.example if added)
+.env
+.env.*
+!.env.example
+
+# OAuth tokens, credentials, and private keys
+antigravity-oauth-token
+oauth_creds.json
+google_accounts.json
+keyring_token.json
+*.token
+*.credentials
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.auth_saved
+.gemini/
+
+# Local profile data, runtime logs, backups, locks, and transactions
+profiles/
+ap-profiles/
+agyp-profiles/
+.agyp-profiles/
+logs/
+*.log
+backups/
+*.ap-backup
+*.agyp-backup
+transactions/
+locks/
+*.lock
+*.lock.meta
+
+# Temporary files
+*.tmp
+.ap_tmp_*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

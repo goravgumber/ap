@@ -1,0 +1,64 @@
+# Windows Setup Guide (Windows 10 / 11)
+
+## Requirements
+
+- Windows 10 or Windows 11
+- Python 3.10+ (`python --version`)
+- Antigravity CLI (`agy.exe`)
+
+No Bash, WSL, Administrator privileges, or Developer Mode symlink permissions are required.
+
+## Installation
+
+### PowerShell
+
+```powershell
+git clone https://github.com/goravgumber/antigravity-profiles.git
+cd antigravity-profiles
+pipx install .
+# Or with uv:
+# uv tool install .
+# Or with pip:
+# python -m pip install -e .
+```
+
+### Command Prompt (CMD)
+
+```cmd
+git clone https://github.com/goravgumber/antigravity-profiles.git
+cd antigravity-profiles
+python -m pip install -e .
+```
+
+### PATH Configuration
+
+If `ap` is not recognized after installation:
+- For `pip`: add `%LOCALAPPDATA%\Programs\Python\Python312\Scripts` (matching your Python version) to your user `PATH`.
+- For `pipx` / `uv`: run `pipx ensurepath` (or add `%USERPROFILE%\.local\bin` to `PATH`), then open a new terminal.
+
+## Windows Credential Manager
+
+AP stores per-profile OAuth tokens in **Windows Credential Manager** (`WinVaultKeyring`) under `ap.antigravity-profiles` (`profile:<name>`). During `ap switch`, AP transactionally swaps `LegacyGeneric:target=gemini:antigravity` and restores it when `agy.exe` exits.
+
+## Executable Detection (`agy.exe`)
+
+AP resolves `agy.exe` in this order:
+1. `AP_AGY_PATH` environment variable
+2. `ap config set agy-path "C:\path\to\agy.exe"`
+3. `PATH` (`shutil.which("agy")`)
+4. `%LOCALAPPDATA%\agy\bin\agy.exe`, `%LOCALAPPDATA%\Programs\agy\agy.exe`, `%USERPROFILE%\.gemini\antigravity-cli\bin\agy.exe`, `%PROGRAMFILES%\Antigravity\agy.exe`
+
+## Common Errors
+
+- **File locked during `delete` or `rename`**: Close any running `agy.exe` process using that profile; AP retries briefly on `PermissionError` before reporting the lock.
+- **Unicode / box-drawing issues in legacy CMD**: Run `ap --plain ...` for ASCII-only tables.
+- **`Another AP session is currently active`**: Wait for the running `ap switch` session to finish, or run `ap doctor` if the previous process crashed.
+
+## Upgrading & Uninstalling
+
+```powershell
+pipx upgrade antigravity-profiles
+pipx uninstall antigravity-profiles
+```
+
+Uninstalling removes the `ap` CLI without deleting your `%LOCALAPPDATA%\ap` profiles or Windows Credential Manager entries.
